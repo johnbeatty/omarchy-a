@@ -34,7 +34,7 @@ Item {
     page.scanner = device
     if (device) device.scannerEnabled = on
   }
-  Component.onCompleted: scan(true)
+  Component.onCompleted: { page.shownRows = page.rows; scan(true) }
   Component.onDestruction: scan(false)
   Connections {
     target: status
@@ -52,8 +52,16 @@ Item {
     }
     return NetModel.sortWifiRows(nets, null)
   }
-  readonly property var known: rows.filter(function(r) { return r.known })
-  readonly property var others: rows.filter(function(r) { return !r.known })
+  // What the list shows. A new model rebuilds every row, and with it the
+  // password field: a scan while a password is typed took the field, what
+  // was typed and the on-screen keyboard away (as #110 in the control
+  // center). The list holds still while a password is asked for and
+  // catches up when the prompt closes.
+  property var shownRows: []
+  onRowsChanged: if (page.askingSsid === "") page.shownRows = page.rows
+  onAskingSsidChanged: if (page.askingSsid === "") page.shownRows = page.rows
+  readonly property var known: shownRows.filter(function(r) { return r.known })
+  readonly property var others: shownRows.filter(function(r) { return !r.known })
 
   function networkFor(ssid) {
     var list = status.wifiNetworkObjects || []
